@@ -14,9 +14,11 @@ public class GenerateAST {
                 "Binary   : Expr left, Token operator, Expr right",
                 "Grouping : Expr expression",
                 "Literal  : Object value",
+                "Logical : Expr left, Token operator, Expr right",
                 "Unary    : Token operator, Expr right",
                 "Assign    : Token name, Expr value",
-                "Variable : Token name"
+                "Variable : Token name",
+                "Ternary    : Expr condition, Expr trueExpr, Expr falseExpr"
         ));
 
 
@@ -25,7 +27,11 @@ public class GenerateAST {
                 "Expression : Expr expression",
                 "Print  : Expr expression",
                 "Var : Token name, Expr initializer",
-                "Block : List<Stmt> statements"
+                "Block : List<Stmt> statements",
+                "While : Expr condition, Stmt body",
+                "For : Expr condition, Stmt body",
+                "If : Expr condition, Stmt thenBranch, Stmt elseBranch",
+                "Break : Token breakToken"
         ));
     }
 

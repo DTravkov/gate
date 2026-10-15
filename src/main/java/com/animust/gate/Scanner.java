@@ -137,6 +137,7 @@ class Scanner {
         String word = source.substring(start, current);
         TokenType type = keywords.get(word);
         if(type == null) type = IDENTIFIER;
+
         addToken(type);
 
     }

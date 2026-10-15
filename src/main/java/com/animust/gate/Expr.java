@@ -7,9 +7,11 @@ abstract class Expr {
     R visitBinaryExpr(Binary expr);
     R visitGroupingExpr(Grouping expr);
     R visitLiteralExpr(Literal expr);
+    R visitLogicalExpr(Logical expr);
     R visitUnaryExpr(Unary expr);
     R visitAssignExpr(Assign expr);
     R visitVariableExpr(Variable expr);
+    R visitTernaryExpr(Ternary expr);
   }
     static class Binary extends Expr {
         Binary(Expr left, Token operator, Expr right) {
@@ -28,7 +30,7 @@ abstract class Expr {
     }
 
     static class Grouping extends Expr {
-        Grouping(Expr  expression) {
+        Grouping(Expr expression) {
             this.expression = expression;
         }
 
@@ -36,7 +38,7 @@ abstract class Expr {
     <R> R accept(Visitor<R> visitor) {
       return visitor.visitGroupingExpr(this);
     }
-        final Expr  expression;
+        final Expr expression;
     }
 
     static class Literal extends Expr {
@@ -49,6 +51,22 @@ abstract class Expr {
       return visitor.visitLiteralExpr(this);
     }
         final Object value;
+    }
+
+    static class Logical extends Expr {
+        Logical(Expr left, Token operator, Expr right) {
+            this.left = left;
+            this.operator = operator;
+            this.right = right;
+        }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitLogicalExpr(this);
+    }
+        final Expr left;
+        final Token operator;
+        final Expr right;
     }
 
     static class Unary extends Expr {
@@ -89,6 +107,22 @@ abstract class Expr {
       return visitor.visitVariableExpr(this);
     }
         final Token name;
+    }
+
+    static class Ternary extends Expr {
+        Ternary(Expr condition, Expr trueExpr, Expr falseExpr) {
+            this.condition = condition;
+            this.trueExpr = trueExpr;
+            this.falseExpr = falseExpr;
+        }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitTernaryExpr(this);
+    }
+        final Expr condition;
+        final Expr trueExpr;
+        final Expr falseExpr;
     }
 
 

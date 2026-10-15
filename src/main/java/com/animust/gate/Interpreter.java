@@ -7,25 +7,35 @@ class Interpreter implements  Expr.Visitor<Object>,
 {
     private Environment environment = new Environment();
 
+    private static class BreakException extends RuntimeError{
+        BreakException(Token token, String message) {
+            super(token, message);
+        }
+    };
+
     void interpret(List<Stmt> statements){
         try{
             for(Stmt statement : statements){
                 execute(statement);
             }
+        }catch (BreakException err) {
+            Gate.runtimeError(err);
         }
         catch (RuntimeError err){
             Gate.runtimeError(err);
         }
+
+
     }
 
-    void interpret(Expr expression){
-        try{
-            IO.println(prettyOutput(evaluate(expression)));
-        }
-        catch (RuntimeError err){
-            Gate.runtimeError(err);
-        }
-    }
+//    void interpret(Expr expression){
+//        try{
+//            IO.println(prettyOutput(evaluate(expression)));
+//        }
+//        catch (RuntimeError err){
+//            Gate.runtimeError(err);
+//        }
+//    }
 
 
 
@@ -56,6 +66,49 @@ class Interpreter implements  Expr.Visitor<Object>,
     public Void visitBlockStmt(Stmt.Block stmt) {
         executeBlock(stmt.statements, new Environment(environment));
         return null;
+    }
+
+    @Override
+    public Void visitWhileStmt(Stmt.While stmt) {
+        whileLoop(stmt.condition, stmt.body);
+        return null;
+    }
+
+    @Override
+    public Void visitForStmt(Stmt.For stmt) {
+        whileLoop(stmt.condition, stmt.body);
+        return null;
+    }
+
+    private void whileLoop(Expr condition, Stmt body){
+        try{
+            while(isTruthy(evaluate(condition))){
+                execute(body);
+            }
+        }
+        catch (BreakException err){
+            return;
+        }
+
+    }
+
+    @Override
+    public Void visitIfStmt(Stmt.If stmt) {
+
+        Object conditionValue = evaluate(stmt.condition);
+
+        if(isTruthy(conditionValue)){
+            execute(stmt.thenBranch);
+        }
+        else if(stmt.elseBranch != null){
+            execute(stmt.elseBranch);
+        }
+        return null;
+    }
+
+    @Override
+    public Void visitBreakStmt(Stmt.Break stmt) {
+        throw new BreakException(stmt.breakToken, "Illegal statement");
     }
 
     void executeBlock(List<Stmt> statements, Environment environment){
@@ -136,6 +189,20 @@ class Interpreter implements  Expr.Visitor<Object>,
     }
 
     @Override
+    public Object visitLogicalExpr(Expr.Logical expr) {
+        Object left = evaluate(expr.left);
+
+        if(expr.operator.type == TokenType.OR){
+            if(isTruthy(left)) return left;
+        }
+        else{
+            if(!isTruthy(left)) return left;
+        }
+
+        return evaluate(expr.right);
+    }
+
+    @Override
     public Object visitUnaryExpr(Expr.Unary expr) {
         Object right = evaluate(expr.right);
 
@@ -166,9 +233,18 @@ class Interpreter implements  Expr.Visitor<Object>,
         return environment.get(expr.name);
     }
 
+    @Override
+    public Object visitTernaryExpr(Expr.Ternary expr) {
+        if(isTruthy(evaluate(expr.condition))){
+            return evaluate(expr.trueExpr);
+        }
+        return evaluate(expr.falseExpr);
+    }
+
     private void execute(Stmt statement){
         statement.accept(this);
     }
+
     protected Object evaluate(Expr expr){
         return expr.accept(this);
     }

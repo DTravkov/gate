@@ -3,6 +3,7 @@ package com.animust.gate;
 import jdk.jshell.spi.ExecutionControl;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import static com.animust.gate.TokenType.*;
 
@@ -80,9 +81,88 @@ class Parser {
     }
 
     private Stmt statement(){
+        if(match(IF)) return ifStatement();
+        if(match(BREAK)) return breakStatement();
+        if(match(FOR)) return forStatement();
+        if(match(WHILE)) return whileStatement();
         if(match(PRINT)) return printStatement();
         if(match(LEFT_BRACE) && !isEnded()) return new Stmt.Block(block());
         return expressionStatement();
+    }
+
+    private Stmt breakStatement(){
+        Stmt breakStmt = new Stmt.Break(previous());
+        consume(SEMICOLON, "Expect ';' after value.");
+        return breakStmt;
+    }
+
+
+    private Stmt forStatement(){
+        consume(LEFT_PAREN, "Expect '(' after 'while'");
+        Stmt initializer;
+        if(match(SEMICOLON)) {
+            initializer = null;
+        }else if(match(VAR)){
+            initializer = varDeclaration();
+        }else{
+            initializer = expressionStatement();
+        }
+
+        Expr condition = null;
+        if(!check(SEMICOLON)){
+            condition = expression();
+        }
+        consume(SEMICOLON, "Expect ; after loop condition");
+
+        Expr increment = null;
+        if(!check(RIGHT_PAREN)){
+            increment = expression();
+        }
+        consume(RIGHT_PAREN, "Expect ')' after 'while' condition");
+
+        Stmt placeholder = new Stmt.Block(new ArrayList<>());
+
+        Stmt body = new Stmt.Block(
+                Arrays.asList(
+                        statement(),
+                        increment != null ? new Stmt.Expression(increment) : placeholder
+                )
+        );
+
+        Stmt loop = new Stmt.For(
+                condition != null ? condition : new Expr.Literal(true),
+                body
+        );
+
+        Stmt.Block transpiledBlock = new Stmt.Block(
+                Arrays.asList(
+                        initializer != null ? initializer : placeholder,
+                        loop
+                )
+        );
+
+        return transpiledBlock;
+    }
+
+    private Stmt whileStatement(){
+        consume(LEFT_PAREN, "Expect '(' after 'while'");
+        Expr condition = expression();
+        consume(RIGHT_PAREN, "Expect ')' after 'while' condition");
+        Stmt body = statement();
+
+        return new Stmt.While(condition, body);
+    }
+
+    private Stmt ifStatement(){
+        consume(LEFT_PAREN, "Expect '(' after 'if'");
+        Expr condition = expression();
+        consume(RIGHT_PAREN, "Expect ')' after 'if' condition");
+
+        Stmt thenBranch = statement();
+        Stmt elseBranch = null;
+        if(match(ELSE)) elseBranch = statement();
+
+        return new Stmt.If(condition, thenBranch, elseBranch);
     }
 
     private Stmt expressionStatement(){
@@ -92,6 +172,7 @@ class Parser {
 
         return new Stmt.Expression(value);
     }
+
 
     private List<Stmt> block(){
         List<Stmt> statements = new ArrayList<>();
@@ -114,7 +195,7 @@ class Parser {
     }
 
     private Expr assignment(){
-        Expr expr = comma();
+        Expr expr = ternary();
 
         if (match(EQUAL)){
             Token equals = previous();
@@ -129,24 +210,50 @@ class Parser {
 
         return expr;
     }
-    private Expr comma(){
-        Expr expr = ternary();
 
-        while (match(COMMA)){
-            expr = ternary();
+//    private Expr comma(){
+//        Expr expr = ternary();
+//
+//        while (match(COMMA)){
+//            expr = ternary();
+//        }
+//
+//        return expr;
+//    }
+
+    private Expr ternary(){
+        Expr expr = or();
+
+        if(match(QUESTION)){
+            Token question = previous();
+            Expr trueExpr = or();
+            if (!match(COLON))
+                throw error(previous(), "Unfinished ternary operator");
+            Expr falseExpr = ternary();
+            expr = new Expr.Ternary(expr, trueExpr, falseExpr);
         }
 
         return expr;
     }
 
-    private Expr ternary(){
+    private Expr or(){
+        Expr expr = and();
+
+        while(match(OR)){
+            Token operator = previous();
+            Expr right = and();
+            expr = new Expr.Logical(expr,operator,right);
+        }
+        return expr;
+    }
+
+    private Expr and(){
         Expr expr = equality();
 
-        if(match(QUESTION)){
-            expr = equality();
-            if (!match(COLON))
-                throw error(previous(), "Unfinished ternary operator");
-            expr = ternary();
+        while(match(AND) && !isEnded()){
+            Token operator = previous();
+            Expr right = equality();
+            expr = new Expr.Logical(expr,operator,right);
         }
 
         return expr;
@@ -250,7 +357,6 @@ class Parser {
             consume(RIGHT_PAREN, "Expect ')' after expression");
             return new Expr.Grouping(expr);
         }
-
         throw error(peek(), "Expect expression.");
     }
 

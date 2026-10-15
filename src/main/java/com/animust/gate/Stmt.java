@@ -8,6 +8,10 @@ abstract class Stmt {
     R visitPrintStmt(Print stmt);
     R visitVarStmt(Var stmt);
     R visitBlockStmt(Block stmt);
+    R visitWhileStmt(While stmt);
+    R visitForStmt(For stmt);
+    R visitIfStmt(If stmt);
+    R visitBreakStmt(Break stmt);
   }
     static class Expression extends Stmt {
         Expression(Expr expression) {
@@ -57,6 +61,62 @@ abstract class Stmt {
       return visitor.visitBlockStmt(this);
     }
         final List<Stmt> statements;
+    }
+
+    static class While extends Stmt {
+        While(Expr condition, Stmt body) {
+            this.condition = condition;
+            this.body = body;
+        }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitWhileStmt(this);
+    }
+        final Expr condition;
+        final Stmt body;
+    }
+
+    static class For extends Stmt {
+        For(Expr condition, Stmt body) {
+            this.condition = condition;
+            this.body = body;
+        }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitForStmt(this);
+    }
+        final Expr condition;
+        final Stmt body;
+    }
+
+    static class If extends Stmt {
+        If(Expr condition, Stmt thenBranch, Stmt elseBranch) {
+            this.condition = condition;
+            this.thenBranch = thenBranch;
+            this.elseBranch = elseBranch;
+        }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitIfStmt(this);
+    }
+        final Expr condition;
+        final Stmt thenBranch;
+        final Stmt elseBranch;
+    }
+
+    static class Break extends Stmt {
+        Break(Token breakToken) {
+            this.breakToken = breakToken;
+        }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitBreakStmt(this);
+    }
+        final Token breakToken;
     }
 
 

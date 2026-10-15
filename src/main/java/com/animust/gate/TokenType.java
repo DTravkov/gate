@@ -22,7 +22,7 @@ enum TokenType {
     DECL, RETURN,
     CLASS, SUPER, THIS,
     NONE, TRUE, FALSE, AND, OR,
-    IF, ELSE, ELIF, WHILE, FOR,
+    IF, ELSE, BREAK, ELIF, WHILE, FOR,
     PRINT, EOF
 
 }

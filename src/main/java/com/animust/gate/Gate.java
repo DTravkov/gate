@@ -112,7 +112,6 @@ public class Gate {
         byte[] bytes = Files.readAllBytes(Path.of(path));
         run(new String(bytes, Charset.defaultCharset()));
 
-        // TODO: Change me
         if (hadError) System.exit(65);
         if (hadRuntimeError) System.exit(70);
 

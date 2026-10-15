@@ -43,6 +43,7 @@ public class Dialect {
         keywords.put("this",   THIS);
         keywords.put("too",   TRUE);
         keywords.put("while",  WHILE);
+        keywords.put("break",  BREAK);
         return keywords;
     }
 
@@ -69,6 +70,7 @@ public class Dialect {
         keywords.put("this",   THIS);
         keywords.put("true",   TRUE);
         keywords.put("while",  WHILE);
+        keywords.put("break",  BREAK);
         return keywords;
     }
 }
