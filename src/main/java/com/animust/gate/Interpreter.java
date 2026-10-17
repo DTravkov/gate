@@ -1,17 +1,36 @@
 package com.animust.gate;
 
+import java.util.ArrayList;
 import java.util.List;
 
 class Interpreter implements  Expr.Visitor<Object>,
                               Stmt.Visitor<Void>
 {
-    private Environment environment = new Environment();
+
+    final Environment globals = new Environment();
+    private Environment environment = globals;
 
     private static class BreakException extends RuntimeError{
         BreakException(Token token, String message) {
             super(token, message);
         }
     };
+
+    Interpreter() {
+        globals.define("clock", new GateCallable() {
+            @Override
+            public int arity() { return 0; }
+
+            @Override
+            public Object call(Interpreter interpreter,
+                               List<Object> arguments) {
+                return (double)System.currentTimeMillis() / 1000.0;
+            }
+
+            @Override
+            public String toString() { return "<native function>"; }
+        });
+    }
 
     void interpret(List<Stmt> statements){
         try{
@@ -46,10 +65,25 @@ class Interpreter implements  Expr.Visitor<Object>,
     }
 
     @Override
+    public Void visitFunctionStmt(Stmt.Function stmt) {
+        GateFunction function = new GateFunction(stmt, environment);
+        environment.define(stmt.name.lexeme, function);
+        return null;
+    }
+
+    @Override
     public Void visitPrintStmt(Stmt.Print stmt) {
         Object value = evaluate(stmt.expression);
         IO.println(prettyOutput(value));
         return null;
+    }
+
+    @Override
+    public Void visitReturnStmt(Stmt.Return stmt) {
+        Object value = null;
+        if(stmt.value != null)
+            value = evaluate(stmt.value);
+        throw new Return(value);
     }
 
     @Override
@@ -176,6 +210,31 @@ class Interpreter implements  Expr.Visitor<Object>,
                 return (double)left / (double) right;
         }
         return null;
+    }
+
+    @Override
+    public Object visitCallExpr(Expr.Call expr) {
+        Object callee = evaluate(expr.callee);
+
+        List<Object> arguments = new ArrayList<>();
+        for (Expr argument : expr.arguments) {
+            arguments.add(evaluate(argument));
+        }
+
+        if (!(callee instanceof GateCallable)) {
+            throw new RuntimeError(expr.paren,
+                    "Can only call functions and classes.");
+        }
+
+        GateCallable function = (GateCallable)callee;
+
+        if (arguments.size() != function.arity()) {
+            throw new RuntimeError(expr.paren, "Expected " +
+                    function.arity() + " arguments but got " +
+                    arguments.size() + ".");
+        }
+
+        return function.call(this, arguments);
     }
 
     @Override
