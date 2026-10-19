@@ -40,7 +40,7 @@ class Parser {
 
             switch (peek().type){
                 case CLASS:
-                case DECL:
+                case FN:
                 case VAR:
                 case FOR:
                 case IF:
@@ -57,7 +57,8 @@ class Parser {
     private Stmt declaration(){
         try{
             if(match(VAR)) return varDeclaration();
-            if(match(DECL)) return function("function");
+            if(match(FN)) return function("function");
+            if(match(CLASS)) return classDeclaration();
             return statement();
         }
         catch (ParseError err){
@@ -66,6 +67,21 @@ class Parser {
         }
 
     }
+
+    private Stmt.Class classDeclaration(){
+        Token name = consume(IDENTIFIER, "Expect class name.");
+        consume(LEFT_BRACE, "Expect '{' before class body.");
+
+        List<Stmt.Function> methods = new ArrayList<>();
+        while(!check(RIGHT_BRACE) && !isEnded()){
+            methods.add(function("method"));
+        }
+
+        consume(RIGHT_BRACE, "Expect '}' after class body.");
+
+        return new Stmt.Class(name, methods);
+    }
+
 
     private Stmt.Function function(String kind){
         Token name = consume(IDENTIFIER, "Expect " + kind + " name.");
@@ -84,8 +100,10 @@ class Parser {
         consume(RIGHT_PAREN, "Expect ')' after parameters");
         consume(LEFT_BRACE, "Expect '{' before " + kind + " body");
         List<Stmt> body = block();
+
         return new Stmt.Function(name, parameters, body);
     }
+
 
 
     private Stmt varDeclaration(){
@@ -226,7 +244,7 @@ class Parser {
     }
 
     private Expr assignment(){
-        Expr expr = ternary();
+        Expr expr = lambda();
 
         if (match(EQUAL)){
             Token equals = previous();
@@ -235,12 +253,46 @@ class Parser {
                 Token name = ((Expr.Variable) expr).name;
                 return new Expr.Assign(name ,value);
             }
+            else if(expr instanceof Expr.Get){
+                Expr.Get get = (Expr.Get)expr;
+                return new Expr.Set(get.object, get.name, value);
+            }
 
             error(equals, "Invalid assignment target.");
         }
 
         return expr;
     }
+
+
+    private Expr lambda(){
+        Expr expr = null;
+        if(match(FN)) {
+            consume(LEFT_PAREN, "Expect '(' after lambda name.");
+            List<Token> parameters = new ArrayList<>();
+            if (!check(RIGHT_PAREN)) {
+                do {
+                    if (parameters.size() >= 255) {
+                        error(peek(), "Can't have more that 255 parameters");
+                    }
+
+                    parameters.add(consume(IDENTIFIER, "Expect parameter name."));
+
+                } while (match(COMMA));
+            }
+            consume(RIGHT_PAREN, "Expect ')' after parameters");
+            consume(LEFT_BRACE, "Expect '{' before lambda body");
+            List<Stmt> body = block();
+
+            expr = new Expr.Lambda(parameters, body);
+        }
+        else{
+            expr = ternary();
+        }
+
+        return expr;
+    }
+
 
 //    private Expr comma(){
 //        Expr expr = ternary();
@@ -373,7 +425,13 @@ class Parser {
         while (true) {
             if (match(LEFT_PAREN)) {
                 expr = finishCall(expr);
-            } else {
+            }
+            else if(match(DOT)){
+                Token name = consume(IDENTIFIER,
+                        "Expect property name after '.'.");
+                expr = new Expr.Get(expr, name);
+            }
+            else {
                 break;
             }
         }
@@ -408,6 +466,7 @@ class Parser {
         if (match(FALSE)){
             return new Expr.Literal(false);
         }
+        if(match(THIS)) return new Expr.This(previous());
         if (match(IDENTIFIER)){
             return new Expr.Variable(previous());
         }

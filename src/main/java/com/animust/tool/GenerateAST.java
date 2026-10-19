@@ -12,7 +12,11 @@ public class GenerateAST {
         // ! Expressions
         defineAst("./src/main/java/com/animust/gate", "Expr", Arrays.asList(
                 "Binary   : Expr left, Token operator, Expr right",
+                "Lambda : List<Token> params, List<Stmt> body",
                 "Call     : Expr callee, Token paren, List<Expr> arguments",
+                "Get : Expr object, Token name",
+                "Set : Expr object, Token name, Expr value",
+                "This : Token keyword",
                 "Grouping : Expr expression",
                 "Literal  : Object value",
                 "Logical : Expr left, Token operator, Expr right",
@@ -27,6 +31,7 @@ public class GenerateAST {
         defineAst("./src/main/java/com/animust/gate","Stmt", Arrays.asList(
                 "Expression : Expr expression",
                 "Function   : Token name, List<Token> params, List<Stmt> body",
+                "Class : Token name, List<Stmt.Function> methods",
                 "Print  : Expr expression",
                 "Return : Token keyword, Expr value",
                 "Var : Token name, Expr initializer",

@@ -16,6 +16,10 @@ public class Environment {
 
     private final Map<String, Object> values = new HashMap<>();
 
+    void assignAt(int distance, Token name, Object value){
+        ancestor(distance).values.put(name.lexeme, value);
+    }
+
     void assign(Token name, Object value){
         if(values.containsKey(name.lexeme)){
             values.put(name.lexeme, value);
@@ -33,6 +37,18 @@ public class Environment {
 
     void define(String name, Object value){
         values.put(name, value);
+    }
+
+    Object getAt(Integer distance, String name){
+        return ancestor(distance).values.get(name);
+    }
+
+    Environment ancestor(int distance){
+        Environment environmentPointer = this;
+        for(int i = 0; i < distance;i++){
+            environmentPointer = environmentPointer.enclosing;
+        }
+        return environmentPointer;
     }
 
     Object get(Token name){

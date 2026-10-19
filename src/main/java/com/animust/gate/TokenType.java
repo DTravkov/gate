@@ -19,7 +19,7 @@ enum TokenType {
 
     // keywords
     VAR,
-    DECL, RETURN,
+    FN, RETURN,
     CLASS, SUPER, THIS,
     NONE, TRUE, FALSE, AND, OR,
     IF, ELSE, BREAK, ELIF, WHILE, FOR,

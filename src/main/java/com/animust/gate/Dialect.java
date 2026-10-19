@@ -27,7 +27,7 @@ public class Dialect {
         keywords.put("zood",    AND);
         keywords.put("&&",    AND);
         keywords.put("class",  CLASS);
-        keywords.put("decl",    DECL);
+        keywords.put("fn",    FN);
         keywords.put("zap",    VAR);
         keywords.put("else",   ELSE);
         keywords.put("elif",     ELIF);
@@ -54,7 +54,7 @@ public class Dialect {
         keywords.put("and",    AND);
         keywords.put("&&",    AND);
         keywords.put("class",  CLASS);
-        keywords.put("decl",    DECL);
+        keywords.put("fn",    FN);
         keywords.put("var",    VAR);
         keywords.put("else",   ELSE);
         keywords.put("elif",     ELIF);

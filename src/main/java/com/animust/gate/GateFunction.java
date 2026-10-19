@@ -6,10 +6,12 @@ class GateFunction implements GateCallable{
 
     private final Stmt.Function declaration;
     private final Environment closure;
+    private boolean isInitializer;
 
-    GateFunction(Stmt.Function declaration, Environment closure){
+    GateFunction(Stmt.Function declaration, Environment closure, boolean isInitializer){
         this.closure = closure;
         this.declaration = declaration;
+        this.isInitializer = isInitializer;
     }
 
     @Override
@@ -30,13 +32,24 @@ class GateFunction implements GateCallable{
             interpreter.executeBlock(declaration.body, environment);
         }
         catch (Return returnValue){
+            if(isInitializer) return closure.getAt(0, "this");
+
             return returnValue.value;
         }
+
+        if(isInitializer) return closure.getAt(0, "this");
+
         return null;
+    }
+
+    GateFunction bind(GateInstance instance){
+        Environment environment = new Environment();
+        environment.define("this", instance);
+        return new GateFunction(declaration, environment, isInitializer);
     }
 
     @Override
     public String toString() {
-        return "<function" + declaration.name.lexeme + ">";
+        return "<function " + declaration.name.lexeme + ">";
     }
 }

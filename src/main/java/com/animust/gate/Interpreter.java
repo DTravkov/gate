@@ -1,7 +1,9 @@
 package com.animust.gate;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 class Interpreter implements  Expr.Visitor<Object>,
                               Stmt.Visitor<Void>
@@ -9,6 +11,7 @@ class Interpreter implements  Expr.Visitor<Object>,
 
     final Environment globals = new Environment();
     private Environment environment = globals;
+    private final Map<Expr, Integer> locals = new HashMap<>();
 
     private static class BreakException extends RuntimeError{
         BreakException(Token token, String message) {
@@ -17,20 +20,9 @@ class Interpreter implements  Expr.Visitor<Object>,
     };
 
     Interpreter() {
-        globals.define("clock", new GateCallable() {
-            @Override
-            public int arity() { return 0; }
-
-            @Override
-            public Object call(Interpreter interpreter,
-                               List<Object> arguments) {
-                return (double)System.currentTimeMillis() / 1000.0;
-            }
-
-            @Override
-            public String toString() { return "<native function>"; }
-        });
+        initNativeLib(globals);
     }
+
 
     void interpret(List<Stmt> statements){
         try{
@@ -47,15 +39,12 @@ class Interpreter implements  Expr.Visitor<Object>,
 
     }
 
-//    void interpret(Expr expression){
-//        try{
-//            IO.println(prettyOutput(evaluate(expression)));
-//        }
-//        catch (RuntimeError err){
-//            Gate.runtimeError(err);
-//        }
-//    }
-
+    void initNativeLib(Environment environment){
+        NativeLibrary.members.forEach(
+                (s, gateCallable) ->
+                        environment.define(s, gateCallable)
+        );
+    }
 
 
     @Override
@@ -66,8 +55,24 @@ class Interpreter implements  Expr.Visitor<Object>,
 
     @Override
     public Void visitFunctionStmt(Stmt.Function stmt) {
-        GateFunction function = new GateFunction(stmt, environment);
+        GateFunction function = new GateFunction(stmt, environment, false);
         environment.define(stmt.name.lexeme, function);
+        return null;
+    }
+
+    @Override
+    public Void visitClassStmt(Stmt.Class stmt) {
+        environment.define(stmt.name.lexeme, null);
+        Map<String, GateFunction> methods = new HashMap<>();
+
+        for(Stmt.Function method : stmt.methods){
+            GateFunction function = new GateFunction(method, environment,
+                                            method.name.lexeme.equals("init"));
+            methods.put(method.name.lexeme, function);
+        }
+
+        GateClass klass = new GateClass(stmt.name.lexeme, methods);
+        environment.assign(stmt.name, klass);
         return null;
     }
 
@@ -213,6 +218,11 @@ class Interpreter implements  Expr.Visitor<Object>,
     }
 
     @Override
+    public Object visitLambdaExpr(Expr.Lambda expr) {
+        return new GateLambda(expr, environment);
+    }
+
+    @Override
     public Object visitCallExpr(Expr.Call expr) {
         Object callee = evaluate(expr.callee);
 
@@ -235,6 +245,37 @@ class Interpreter implements  Expr.Visitor<Object>,
         }
 
         return function.call(this, arguments);
+    }
+
+    @Override
+    public Object visitGetExpr(Expr.Get expr) {
+        Object object = evaluate(expr.object);
+        if(object instanceof GateInstance){
+            return ((GateInstance) object).get(expr.name);
+        }
+
+        throw new RuntimeError(expr.name,
+                "Not an instance, cannot access properties.");
+    }
+
+    @Override
+    public Object visitSetExpr(Expr.Set expr) {
+        Object object = evaluate(expr.object);
+
+        if(!(object instanceof GateInstance)){
+            throw new RuntimeError(expr.name,
+                    "Not an instance, cannot set fields");
+        }
+
+        Object value = evaluate(expr.value);
+        ((GateInstance) object).set(expr.name, value);
+
+        return value;
+    }
+
+    @Override
+    public Object visitThisExpr(Expr.This expr) {
+        return lookUpVariable(expr.keyword, expr);
     }
 
     @Override
@@ -279,17 +320,31 @@ class Interpreter implements  Expr.Visitor<Object>,
     @Override
     public Object visitAssignExpr(Expr.Assign expr) {
         Object value = evaluate(expr.value);
+
+        Integer distance = locals.get(expr);
+        if(distance != null){
+            environment.assignAt(distance, expr.name, value);
+        }
+        else{
+            globals.assign(expr.name, value);
+        }
         environment.assign(expr.name, value);
         return value;
     }
 
     @Override
     public Object visitVariableExpr(Expr.Variable expr) {
-        Object value = environment.get(expr.name);
-        if(value == null){
-            throw new RuntimeError(expr.name, "Uninitialized variable access");
+        return lookUpVariable(expr.name, expr);
+    }
+
+    private Object lookUpVariable(Token name, Expr expr){
+        Integer distance = locals.get(expr);
+        if(distance != null){
+            return environment.getAt(distance, name.lexeme);
         }
-        return environment.get(expr.name);
+        else{
+            return globals.get(name);
+        }
     }
 
     @Override
@@ -302,6 +357,10 @@ class Interpreter implements  Expr.Visitor<Object>,
 
     private void execute(Stmt statement){
         statement.accept(this);
+    }
+
+    void resolve(Expr expr, int depth){
+        locals.put(expr, depth);
     }
 
     protected Object evaluate(Expr expr){
