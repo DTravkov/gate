@@ -12,25 +12,25 @@ public class GenerateAST {
         // ! Expressions
         defineAst("./src/main/java/com/animust/gate", "Expr", Arrays.asList(
                 "Binary   : Expr left, Token operator, Expr right",
-                "Lambda : List<Token> params, List<Stmt> body",
                 "Call     : Expr callee, Token paren, List<Expr> arguments",
-                "Get : Expr object, Token name",
-                "Set : Expr object, Token name, Expr value",
-                "This : Token keyword",
+                "Lambda   : List<Token> params, List<Stmt> body",
+                "Get      : Expr object, Token name",
+                "Set      : Expr object, Token name, Expr value",
+                "This     : Token keyword",
                 "Grouping : Expr expression",
                 "Literal  : Object value",
-                "Logical : Expr left, Token operator, Expr right",
+                "Logical  : Expr left, Token operator, Expr right",
                 "Unary    : Token operator, Expr right",
-                "Assign    : Token name, Expr value",
+                "Assign   : Token name, Expr value",
                 "Variable : Token name",
-                "Ternary    : Expr condition, Expr trueExpr, Expr falseExpr"
+                "Ternary  : Expr condition, Expr trueExpr, Expr falseExpr"
         ));
 
 
         // ! Statements
         defineAst("./src/main/java/com/animust/gate","Stmt", Arrays.asList(
                 "Expression : Expr expression",
-                "Function   : Token name, List<Token> params, List<Stmt> body",
+                "Function   : Token name, List<Token> params, List<Stmt> body, FunctionType type",
                 "Class : Token name, List<Stmt.Function> methods",
                 "Print  : Expr expression",
                 "Return : Token keyword, Expr value",

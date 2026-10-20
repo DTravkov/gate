@@ -5,8 +5,8 @@ import java.util.List;
 abstract class Expr {
   interface Visitor<R> {
     R visitBinaryExpr(Binary expr);
-    R visitLambdaExpr(Lambda expr);
     R visitCallExpr(Call expr);
+    R visitLambdaExpr(Lambda expr);
     R visitGetExpr(Get expr);
     R visitSetExpr(Set expr);
     R visitThisExpr(This expr);
@@ -34,20 +34,6 @@ abstract class Expr {
         final Expr right;
     }
 
-    static class Lambda extends Expr {
-        Lambda(List<Token> params, List<Stmt> body) {
-            this.params = params;
-            this.body = body;
-        }
-
-    @Override
-    <R> R accept(Visitor<R> visitor) {
-      return visitor.visitLambdaExpr(this);
-    }
-        final List<Token> params;
-        final List<Stmt> body;
-    }
-
     static class Call extends Expr {
         Call(Expr callee, Token paren, List<Expr> arguments) {
             this.callee = callee;
@@ -62,6 +48,20 @@ abstract class Expr {
         final Expr callee;
         final Token paren;
         final List<Expr> arguments;
+    }
+
+    static class Lambda extends Expr {
+        Lambda(List<Token> params, List<Stmt> body) {
+            this.params = params;
+            this.body = body;
+        }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitLambdaExpr(this);
+    }
+        final List<Token> params;
+        final List<Stmt> body;
     }
 
     static class Get extends Expr {

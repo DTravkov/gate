@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 class GateInstance {
-    private GateClass klass;
+    GateClass klass;
     private final Map<String, Object> fields = new HashMap<>();
 
     GateInstance(GateClass klass){
@@ -22,6 +22,13 @@ class GateInstance {
         }
         GateFunction method = klass.findMethod(name.lexeme);
         if(method != null){
+            if(this instanceof GateClass){
+                if(method.type == FunctionType.CLASS){
+                    return method.bind(this);
+                }
+                throw new RuntimeError(name,
+                        "Instance method cannot be called on a class");
+            }
             return method.bind(this);
         }
         throw new RuntimeError(name,

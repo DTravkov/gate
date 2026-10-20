@@ -218,11 +218,6 @@ class Interpreter implements  Expr.Visitor<Object>,
     }
 
     @Override
-    public Object visitLambdaExpr(Expr.Lambda expr) {
-        return new GateLambda(expr, environment);
-    }
-
-    @Override
     public Object visitCallExpr(Expr.Call expr) {
         Object callee = evaluate(expr.callee);
 
@@ -233,7 +228,7 @@ class Interpreter implements  Expr.Visitor<Object>,
 
         if (!(callee instanceof GateCallable)) {
             throw new RuntimeError(expr.paren,
-                    "Can only call functions and classes.");
+                    "Can only call functions, classes and their methods.");
         }
 
         GateCallable function = (GateCallable)callee;
@@ -245,6 +240,12 @@ class Interpreter implements  Expr.Visitor<Object>,
         }
 
         return function.call(this, arguments);
+    }
+
+    @Override
+    public Object visitLambdaExpr(Expr.Lambda expr) {
+        Stmt.Function declaration = new Stmt.Function(null,expr.params,expr.body,FunctionType.LAMBDA);
+        return new GateFunction(declaration, environment, false);
     }
 
     @Override

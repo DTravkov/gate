@@ -57,7 +57,7 @@ class Parser {
     private Stmt declaration(){
         try{
             if(match(VAR)) return varDeclaration();
-            if(match(FN)) return function("function");
+            if(match(FN)) return function("function", FunctionType.FUNCTION);
             if(match(CLASS)) return classDeclaration();
             return statement();
         }
@@ -74,7 +74,12 @@ class Parser {
 
         List<Stmt.Function> methods = new ArrayList<>();
         while(!check(RIGHT_BRACE) && !isEnded()){
-            methods.add(function("method"));
+            if(match(CLASS)){
+                methods.add(function("class", FunctionType.CLASS));
+            }
+            else{
+                methods.add(function("method", FunctionType.METHOD));
+            }
         }
 
         consume(RIGHT_BRACE, "Expect '}' after class body.");
@@ -83,8 +88,11 @@ class Parser {
     }
 
 
-    private Stmt.Function function(String kind){
-        Token name = consume(IDENTIFIER, "Expect " + kind + " name.");
+    private Stmt.Function function(String kind, FunctionType type){
+        Token name = null;
+        if(type != FunctionType.LAMBDA){
+            name = consume(IDENTIFIER, "Expect " + kind + " name.");
+        }
         consume(LEFT_PAREN, "Expect '(' after " + kind + " name.");
         List<Token> parameters = new ArrayList<>();
         if(!check(RIGHT_PAREN)){
@@ -101,7 +109,7 @@ class Parser {
         consume(LEFT_BRACE, "Expect '{' before " + kind + " body");
         List<Stmt> body = block();
 
-        return new Stmt.Function(name, parameters, body);
+        return new Stmt.Function(name, parameters, body, type);
     }
 
 
@@ -244,7 +252,7 @@ class Parser {
     }
 
     private Expr assignment(){
-        Expr expr = lambda();
+        Expr expr = ternary();
 
         if (match(EQUAL)){
             Token equals = previous();
@@ -264,45 +272,6 @@ class Parser {
         return expr;
     }
 
-
-    private Expr lambda(){
-        Expr expr = null;
-        if(match(FN)) {
-            consume(LEFT_PAREN, "Expect '(' after lambda name.");
-            List<Token> parameters = new ArrayList<>();
-            if (!check(RIGHT_PAREN)) {
-                do {
-                    if (parameters.size() >= 255) {
-                        error(peek(), "Can't have more that 255 parameters");
-                    }
-
-                    parameters.add(consume(IDENTIFIER, "Expect parameter name."));
-
-                } while (match(COMMA));
-            }
-            consume(RIGHT_PAREN, "Expect ')' after parameters");
-            consume(LEFT_BRACE, "Expect '{' before lambda body");
-            List<Stmt> body = block();
-
-            expr = new Expr.Lambda(parameters, body);
-        }
-        else{
-            expr = ternary();
-        }
-
-        return expr;
-    }
-
-
-//    private Expr comma(){
-//        Expr expr = ternary();
-//
-//        while (match(COMMA)){
-//            expr = ternary();
-//        }
-//
-//        return expr;
-//    }
 
     private Expr ternary(){
         Expr expr = or();
@@ -477,6 +446,10 @@ class Parser {
             Expr expr = expression();
             consume(RIGHT_PAREN, "Expect ')' after expression");
             return new Expr.Grouping(expr);
+        }
+        if(match(FN)){
+            Stmt.Function stmt = function("lambda", FunctionType.LAMBDA);
+            return new Expr.Lambda(stmt.params, stmt.body);
         }
         throw error(peek(), "Expect expression.");
     }

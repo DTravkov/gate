@@ -3,13 +3,15 @@ package com.animust.gate;
 import java.util.List;
 import java.util.Map;
 
-class GateClass implements GateCallable{
+class GateClass extends GateInstance implements GateCallable{
     final String name;
     private final Map<String, GateFunction> methods;
 
     GateClass(String name, Map<String, GateFunction> methods){
+        super(null);
         this.name = name;
         this.methods = methods;
+        this.klass = this;
     }
 
     @Override
@@ -33,6 +35,8 @@ class GateClass implements GateCallable{
         }
         return instance;
     }
+
+
 
     GateFunction findMethod(String name){
         if(methods.containsKey(name)){

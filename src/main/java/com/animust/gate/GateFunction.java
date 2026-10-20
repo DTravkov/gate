@@ -6,12 +6,14 @@ class GateFunction implements GateCallable{
 
     private final Stmt.Function declaration;
     private final Environment closure;
+    final FunctionType type;
     private boolean isInitializer;
 
     GateFunction(Stmt.Function declaration, Environment closure, boolean isInitializer){
         this.closure = closure;
         this.declaration = declaration;
         this.isInitializer = isInitializer;
+        this.type = declaration.type;
     }
 
     @Override
@@ -50,6 +52,9 @@ class GateFunction implements GateCallable{
 
     @Override
     public String toString() {
-        return "<function " + declaration.name.lexeme + ">";
+        String name = declaration.name == null ?
+                "lambda" :
+                "function " + declaration.name.lexeme;
+        return "<" + name + ">";
     }
 }

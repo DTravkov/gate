@@ -20,18 +20,6 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void>{
         return null;
     }
 
-    @Override
-    public Void visitLambdaExpr(Expr.Lambda expr) {
-        beginScope();
-        for(Token param : expr.params){
-            declare(param);
-            define(param);
-        }
-        resolve(expr.body);
-        endScope();
-        return null;
-    }
-
 
     @Override
     public Void visitCallExpr(Expr.Call expr) {
@@ -41,6 +29,13 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void>{
             resolve(argument);
         }
 
+        return null;
+    }
+
+    @Override
+    public Void visitLambdaExpr(Expr.Lambda expr) {
+        Stmt.Function stmt = new Stmt.Function(null, expr.params, expr.body, FunctionType.LAMBDA);
+        resolveFunction(stmt, FunctionType.LAMBDA);
         return null;
     }
 
@@ -101,10 +96,9 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void>{
     @Override
     public Void visitVariableExpr(Expr.Variable expr) {
         if(!scopes.isEmpty()
-            &&
-            scopes.peek().get(expr.name.lexeme) == Boolean.FALSE){
-            Gate.error(expr.name, "Cannot read local variable in its own initializer");
-        }
+            && scopes.peek().get(expr.name.lexeme) == Boolean.FALSE){
+                Gate.error(expr.name, "Cannot read local variable in its own initializer");
+            }
         resolveLocal(expr, expr.name);
         return null;
     }
