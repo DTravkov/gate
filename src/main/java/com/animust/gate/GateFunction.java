@@ -45,7 +45,7 @@ class GateFunction implements GateCallable{
     }
 
     GateFunction bind(GateInstance instance){
-        Environment environment = new Environment();
+        Environment environment = new Environment(closure);
         environment.define("this", instance);
         return new GateFunction(declaration, environment, isInitializer);
     }

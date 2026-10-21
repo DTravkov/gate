@@ -38,7 +38,7 @@ class NativeLibrary {
             @Override
             public Object call(Interpreter interpreter,
                                List<Object> arguments) {
-                System.out.print(arguments.getFirst());
+                System.out.print(arguments.get(1));
                 return null;
             }
 
@@ -48,6 +48,7 @@ class NativeLibrary {
     }
 
     private static GateCallable printlnFn(){
+
         return new GateCallable() {
             @Override
             public int arity() { return 1; }

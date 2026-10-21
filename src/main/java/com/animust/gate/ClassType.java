@@ -2,5 +2,6 @@ package com.animust.gate;
 
 enum ClassType {
     NONE,
-    CLASS
+    CLASS,
+    SUBCLASS
 }

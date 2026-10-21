@@ -6,9 +6,6 @@ import java.util.Map;
 public class Environment {
     final Environment enclosing;
 
-    Environment(){
-        this.enclosing = null;
-    }
 
     Environment(Environment enclosing){
         this.enclosing = enclosing;

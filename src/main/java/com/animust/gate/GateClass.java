@@ -6,8 +6,11 @@ import java.util.Map;
 class GateClass extends GateInstance implements GateCallable{
     final String name;
     private final Map<String, GateFunction> methods;
+    final GateClass superclass;
 
-    GateClass(String name, Map<String, GateFunction> methods){
+    GateClass(String name, GateClass superclass,
+             Map<String, GateFunction> methods) {
+        this.superclass = superclass;
         super(null);
         this.name = name;
         this.methods = methods;
@@ -41,6 +44,10 @@ class GateClass extends GateInstance implements GateCallable{
     GateFunction findMethod(String name){
         if(methods.containsKey(name)){
             return methods.get(name);
+        }
+
+        if (superclass != null) {
+            return superclass.findMethod(name);
         }
 
         return null;

@@ -9,6 +9,7 @@ abstract class Expr {
     R visitLambdaExpr(Lambda expr);
     R visitGetExpr(Get expr);
     R visitSetExpr(Set expr);
+    R visitSuperExpr(Super expr);
     R visitThisExpr(This expr);
     R visitGroupingExpr(Grouping expr);
     R visitLiteralExpr(Literal expr);
@@ -17,6 +18,7 @@ abstract class Expr {
     R visitAssignExpr(Assign expr);
     R visitVariableExpr(Variable expr);
     R visitTernaryExpr(Ternary expr);
+    R visitVectorExpr(Vector expr);
   }
     static class Binary extends Expr {
         Binary(Expr left, Token operator, Expr right) {
@@ -92,6 +94,20 @@ abstract class Expr {
         final Expr object;
         final Token name;
         final Expr value;
+    }
+
+    static class Super extends Expr {
+        Super(Token keyword, Token method) {
+            this.keyword = keyword;
+            this.method = method;
+        }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitSuperExpr(this);
+    }
+        final Token keyword;
+        final Token method;
     }
 
     static class This extends Expr {
@@ -200,6 +216,20 @@ abstract class Expr {
         final Expr condition;
         final Expr trueExpr;
         final Expr falseExpr;
+    }
+
+    static class Vector extends Expr {
+        Vector(Token bracket, List<Expr> elements) {
+            this.bracket = bracket;
+            this.elements = elements;
+        }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitVectorExpr(this);
+    }
+        final Token bracket;
+        final List<Expr> elements;
     }
 
 
